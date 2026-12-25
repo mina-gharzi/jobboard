@@ -101,5 +101,6 @@ export async function createJob(
   });
 
   revalidatePath("/jobs");
+  revalidatePath("/employer");
   redirect("/jobs");
 }

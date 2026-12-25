@@ -64,7 +64,7 @@ export default function DeleteJobForm({ jobId }: { jobId: string }) {
 
   return (
     <>
-      <form action={formAction} className="mt-4">
+      <form id={`delete-job-${jobId}`} action={formAction} className="mt-4">
         {state.error && <p className="mb-2 text-sm text-danger">{state.error}</p>}
         <button
           ref={triggerRef}
@@ -122,6 +122,7 @@ export default function DeleteJobForm({ jobId }: { jobId: string }) {
 
               <button
                 type="submit"
+                form={`delete-job-${jobId}`}
                 formAction={formAction}
                 disabled={isPending}
                 className="flex-1 rounded-xl bg-danger px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-danger-dark disabled:opacity-50 sm:flex-none"

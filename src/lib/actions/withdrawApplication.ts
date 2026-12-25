@@ -57,9 +57,11 @@ export async function withdrawApplication(
     };
   }
 
+  await prisma.application.delete({ where: { id: applicationId } });
+
   // فایل رزومه‌ی مربوط به همین درخواست را (اگر متعلق به Blob Store همین پروژه
-  // باشد) حذف می‌کنیم تا بعد از انصراف به‌کار نرود؛ خطای آپلود/حذف نباید مانع
-  // انصراف شود، پس در try/catch جدا کرده‌ایم.
+  // باشد) بعد از حذف رکورد حذف می‌کنیم تا در صورت خطای DB، رکورد بدون فایل نماند.
+  // خطای حذف فایل نباید انصراف ثبت‌شده را خراب کند.
   if (application.resumePdf && isOwnBlobUrl(application.resumePdf)) {
     try {
       await deleteFile(application.resumePdf);
@@ -67,8 +69,6 @@ export async function withdrawApplication(
       console.error("حذف رزومه هنگام انصراف ناموفق بود:", error);
     }
   }
-
-  await prisma.application.delete({ where: { id: applicationId } });
 
   revalidatePath("/candidate");
   revalidatePath("/jobs");

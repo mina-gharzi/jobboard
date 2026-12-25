@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { FileText, MapPin, UserRound, Building2, AlertCircle, LogIn } from "lucide-react";
 import PasswordInput from "@/components/PasswordInput";
+import { returnPathFromSearch } from "@/lib/return-path";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,7 +38,11 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/");
+    router.push(
+      returnPathFromSearch(
+        typeof window === "undefined" ? null : window.location.search
+      )
+    );
     router.refresh();
   }
 

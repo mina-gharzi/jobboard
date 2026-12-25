@@ -65,11 +65,14 @@ export async function updateCandidateProfile(
   }
 
   let resumePdf = user.resumePdf;
+  let newResumePdf: string | null = null;
+  let oldResumePdf: string | null = null;
 
   if (file && file.size > 0) {
     try {
-      resumePdf = await saveResumePdf(file, user.id);
-      await deleteResumePdf(user.resumePdf);
+      newResumePdf = await saveResumePdf(file, user.id);
+      resumePdf = newResumePdf;
+      oldResumePdf = user.resumePdf;
     } catch (e) {
       return {
         fieldErrors: { resumePdf: e instanceof Error ? e.message : "خطایی در ذخیره‌ی فایل رخ داد" },
@@ -77,18 +80,29 @@ export async function updateCandidateProfile(
       };
     }
   } else if (shouldRemove && resumePdf) {
-    await deleteResumePdf(resumePdf);
+    oldResumePdf = resumePdf;
     resumePdf = null;
   }
 
-  await prisma.user.update({
-    where: { id: session.user.id },
-    data: {
-      phone: phone || null,
-      bio: bio || null,
-      resumePdf,
-    },
-  });
+  try {
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: {
+        phone: phone || null,
+        bio: bio || null,
+        resumePdf,
+      },
+    });
+  } catch (e) {
+    // ذخیره در DB ناموفق بود؛ فایل تازه آپلودشده پاک شود تا orphan نماند
+    // و رزومه‌ی قبلی (که هنوز حذف نشده) دست‌نخورده بماند.
+    if (newResumePdf) await deleteResumePdf(newResumePdf);
+    console.error("updateCandidateProfile failed:", e);
+    return { error: "مشکلی در ذخیره‌ی پروفایل پیش آمد. لطفاً دوباره تلاش کنید." };
+  }
+
+  // فقط بعد از موفقیت DB، رزومه‌ی قدیمی/حذف‌شده را پاک می‌کنیم.
+  if (oldResumePdf) await deleteResumePdf(oldResumePdf);
 
   revalidatePath("/candidate/profile");
   revalidatePath("/candidate");

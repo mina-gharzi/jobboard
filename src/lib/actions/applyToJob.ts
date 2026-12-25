@@ -6,7 +6,7 @@ import { Prisma } from "@/generated/prisma";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { applyToJobSchema, toStr } from "@/lib/validation";
-import { saveResumePdf } from "@/lib/resume";
+import { saveResumePdf, deleteResumePdf } from "@/lib/resume";
 
 type ApplyState = {
   success: boolean;
@@ -91,8 +91,12 @@ export async function applyToJob(
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
+      if (attachment) await deleteResumePdf(attachment);
       return { success: false, message: "شما قبلاً برای این آگهی اپلای کرده‌اید" };
     }
+
+    // اگر ثبت درخواست ناموفق شد، فایل آپلودشده پاک شود تا orphan نماند.
+    if (attachment) await deleteResumePdf(attachment);
 
     console.error("applyToJob failed:", error);
     return {
@@ -101,8 +105,9 @@ export async function applyToJob(
     };
   }
 
-  revalidatePath(`/jobs`);
+  revalidatePath("/jobs");
   revalidatePath(`/jobs/${job.slug}`);
+  revalidatePath("/candidate");
 
   return {
     success: true,
